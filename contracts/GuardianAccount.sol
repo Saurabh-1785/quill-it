@@ -9,6 +9,7 @@ import "./interfaces/IPayeeRegistry.sol";
 import "./interfaces/ISpendingLimits.sol";
 import "./interfaces/IPendingQueue.sol";
 import "./interfaces/ISessionScope.sol";
+import "./interfaces/IERC8004IdentityRegistry.sol";
 
 /**
  * @title GuardianAccount
@@ -39,6 +40,7 @@ contract GuardianAccount is ReentrancyGuard {
     error ExecutionFailed(bytes returnData);
     error PayeeNotTrusted(address payee, uint256 currentTier);
     error InvalidSessionCalldata();
+    error AgentIdentityNotVerified(address agent);
 
     // --- State Variables ---
     address public owner;
@@ -49,6 +51,9 @@ contract GuardianAccount is ReentrancyGuard {
     ISpendingLimits public spendingLimits;
     IPendingQueue public pendingQueue;
     ISessionScope public sessionScope;
+    IERC8004IdentityRegistry public identityRegistry;
+    address public sentinelAgent;
+    uint256 public sentinelAgentId;
 
     // --- Events ---
     event ExecutionSuccess(uint256 indexed nonce, address indexed target, uint256 value, bytes data);
@@ -60,6 +65,8 @@ contract GuardianAccount is ReentrancyGuard {
     event SpendingLimitsUpdated(address indexed newLimits);
     event PendingQueueUpdated(address indexed newQueue);
     event SessionScopeUpdated(address indexed newSessionScope);
+    event IdentityRegistryUpdated(address indexed newIdentityRegistry);
+    event SentinelAgentUpdated(address indexed agent, uint256 indexed agentId);
     event ImmediateTransfer(uint256 indexed nonce, address indexed token, address indexed to, uint256 amount);
     event TransferRoutedToQueue(
         bytes32 indexed transferId,
@@ -308,6 +315,50 @@ contract GuardianAccount is ReentrancyGuard {
     function setSessionScope(address _sessionScope) external onlyOwner {
         sessionScope = ISessionScope(_sessionScope);
         emit SessionScopeUpdated(_sessionScope);
+    }
+
+    /**
+     * @notice Link or update the ERC-8004 Identity Registry (Day 13).
+     * @param _identityRegistry Address of the ERC-8004 identity registry.
+     */
+    function setIdentityRegistry(address _identityRegistry) external onlyOwner {
+        if (_identityRegistry == address(0)) {
+            revert ZeroAddress();
+        }
+        identityRegistry = IERC8004IdentityRegistry(_identityRegistry);
+        emit IdentityRegistryUpdated(_identityRegistry);
+    }
+
+    /**
+     * @notice Assign the Sentinel agent role ONLY if its address holds an active
+     *         ERC-8004 identity in the configured identity registry (Day 13).
+     * @param _agent Operational address of the Sentinel agent.
+     */
+    function setSentinelAgent(address _agent) external onlyOwner {
+        if (_agent == address(0)) {
+            revert ZeroAddress();
+        }
+        if (address(identityRegistry) == address(0) || !identityRegistry.isRegisteredAgent(_agent)) {
+            revert AgentIdentityNotVerified(_agent);
+        }
+        uint256 agentId = identityRegistry.getAgentIdByWallet(_agent);
+        sentinelAgent = _agent;
+        sentinelAgentId = agentId;
+        emit SentinelAgentUpdated(_agent, agentId);
+    }
+
+    /**
+     * @notice Returns true if `caller` is the assigned Sentinel agent AND its ERC-8004
+     *         identity remains active in the registry.
+     */
+    function isAuthorizedSentinel(address caller) external view returns (bool) {
+        if (caller == address(0) || caller != sentinelAgent) {
+            return false;
+        }
+        if (address(identityRegistry) == address(0)) {
+            return false;
+        }
+        return identityRegistry.isRegisteredAgent(caller);
     }
 
     /**

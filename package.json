@@ -18,7 +18,9 @@
     "deploy:day10:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-queue-scenarios.cjs",
     "deploy:day10:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-queue-scenarios.cjs --network aevum",
     "deploy:session:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-session-keys.cjs",
-    "deploy:session:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-session-keys.cjs --network aevum"
+    "deploy:session:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-session-keys.cjs --network aevum",
+    "deploy:day13:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-sentinel-identity.cjs",
+    "deploy:day13:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-sentinel-identity.cjs --network aevum"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

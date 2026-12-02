@@ -8,6 +8,7 @@ import "./interfaces/IGuardianRegistry.sol";
 interface IGuardianAccountCallback {
     function owner() external view returns (address);
     function isFrozen() external view returns (bool);
+    function isAuthorizedSentinel(address caller) external view returns (bool);
     function executeFromQueue(address token, address recipient, uint256 amount) external returns (bool);
 }
 
@@ -226,6 +227,7 @@ contract PendingQueue is IPendingQueue, ReentrancyGuard {
 
     /**
      * @notice Places a Sentinel hold on a pending transfer.
+     *         Only callable by an active ERC-8004 verified Sentinel agent assigned to the account.
      * @param transferId ID of transfer.
      * @param reason Scam pattern or anomaly description.
      */
@@ -235,7 +237,12 @@ contract PendingQueue is IPendingQueue, ReentrancyGuard {
             revert InvalidTransferState(t.state);
         }
 
+        if (t.account.code.length == 0 || !IGuardianAccountCallback(t.account).isAuthorizedSentinel(msg.sender)) {
+            revert Unauthorized();
+        }
+
         t.sentinelHold = true;
+        t.reason = reason;
         emit TransferHeld(transferId, reason);
     }
 

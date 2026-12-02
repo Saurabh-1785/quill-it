@@ -132,6 +132,21 @@
         "revokeTxHash": "0x94f64b1ba5defee2bacbbfab92b54b96e6af89c46a11a949611f4fe3b3dd2d32",
         "postRevokeFailedSpendTxHash": "0x086f56446bc1cde9a055b3a359a4b30f8100cdbf8f6239fdab9c49f47062af27"
       }
+    },
+    "ERC8004IdentityRegistry": {
+      "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "transactionHash": "0xf7b300d7620a9cf306382403855f9b86f5cdadb59ec123381aac0d1a4f7b2344",
+      "chainId": 31337,
+      "timestamp": "2026-12-02T20:24:17.131Z",
+      "verificationActivity": {
+        "sentinelWallet": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "agentId": "1",
+        "agentURI": "ipfs://bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku/guardian-sentinel-v1.json",
+        "registrationTxHash": "0xb63b7e003dc82369004c45158f6c4ac0a57ca4c3069053b2fbc7ecc41fe368b3",
+        "assignSentinelTxHash": "0x2c6d46aaae7b766f519560162157ef1d0057ff10e99511254df028fa4efedc9b",
+        "unregisteredAddressRefused": true,
+        "isAuthorizedSentinel": true
+      }
     }
   }
 }
