@@ -16,7 +16,7 @@
 | **Day 10** | Thu 26 Nov 2026 | Guardian approve, cancel, panic freeze | 3 scenarios verified (`scamAttemptBlocked`, `legitimateLargePaymentApproved`, `accountFrozen`), threshold approvals & asymmetric cancel working, 13/13 tests passing (`commit: 1bccd30`) |
 | **Day 11** | Fri 27 Nov 2026 | Scoped session keys for kid's allowance | `SessionScope.sol` & `executeViaSessionKey` implemented, 1 in-scope spend + 4 out-of-scope rejections verified, 13/13 tests passing (`commit: d003e4a`) |
 | **Day 12** | Sat 28 Nov 2026 | Revocation and key lifecycle | Instant revoke, key rotation, weekly reset, same-block test & lifecycle verified (Revoke Tx: `0x94f6...d32`, Failed Spend Tx: `0x086f...f27`, `commit: 260a330`) |
-| **Day 13** | Sun 29 Nov 2026 | ERC-8004 identity for Sentinel agent | Pending |
+| **Day 13** | Sun 29 Nov 2026 | ERC-8004 identity for Sentinel agent | `ERC8004IdentityRegistry.sol` implemented, Sentinel NFT #1 registered (Tx: `0xb63b...8b3`), unregistered agent refused with `AgentIdentityNotVerified`, 7/7 tests passing (`commit: 2f62e1c`) |
 | **Day 14** | Mon 30 Nov 2026 | ERC-8004 payee identity & reputation | Pending |
 | **Day 15** | Tue 01 Dec 2026 | Sentinel v1: resilient event watcher | Pending |
 | **Day 16** | Wed 02 Dec 2026 | Sentinel rules and least-privilege key | Pending |
