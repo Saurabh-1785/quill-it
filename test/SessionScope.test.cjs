@@ -311,5 +311,40 @@ describe("SessionScope (Day 11 & 12: Scoped Session Keys & Key Lifecycle)", func
         account.connect(kidKey).executeViaSessionKey(await mockToken.getAddress(), calldata)
       ).to.be.revertedWithCustomError(account, "AccountIsFrozen");
     });
+
+    it("Should block spend arriving AFTER revokeKey in the EXACT SAME BLOCK", async function () {
+      const calldata = mockToken.interface.encodeFunctionData("transfer", [
+        cafeteria.address,
+        10n * ONE_TOKEN,
+      ]);
+
+      // Disable automine to bundle revoke + spend into the same block
+      await hre.network.provider.send("evm_setAutomine", [false]);
+      try {
+        const revokeTx = await sessionScope.connect(owner).revokeKey(kidKey.address);
+        // Send spend with manual gasLimit so it enters mempool despite pending revoke
+        const spendTx = await account
+          .connect(kidKey)
+          .executeViaSessionKey(await mockToken.getAddress(), calldata, { gasLimit: 300000 });
+
+        await hre.network.provider.send("evm_mine", []);
+
+        const revokeReceipt = await revokeTx.wait();
+        expect(revokeReceipt.status).to.equal(1);
+
+        // Spend tx mined in the exact same block must revert (status === 0)
+        let failed = false;
+        try {
+          await spendTx.wait();
+        } catch (err) {
+          failed = true;
+          expect(err.receipt.blockNumber).to.equal(revokeReceipt.blockNumber);
+          expect(err.receipt.status).to.equal(0);
+        }
+        expect(failed).to.be.true;
+      } finally {
+        await hre.network.provider.send("evm_setAutomine", [true]);
+      }
+    });
   });
 });

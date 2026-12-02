@@ -117,6 +117,21 @@
         "freezeTxHash": "0x8884423898dcb63b30445e0f2e6dcc312682561570ca1e837b123f3eb00c6bb2",
         "blockedWhileFrozen": true
       }
+    },
+    "SessionScope": {
+      "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "authorizedAccount": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+      "transactionHash": "0x9a822b55933aa2441805cc86e338d2b2c360f698a4878f58d4e959d938dc146e",
+      "timestamp": "2026-12-02T20:21:30.618Z",
+      "verificationActivity": {
+        "kidKey": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "authorizeTxHash": "0xbd43e8f315e6c477b9e79051f626628f9c82e81d9b0f86d40fb4449dc50e859e",
+        "inScopeSpendTxHash": "0x22393b99770ecddee98451271ae7a05c552225af9662610b0634a930f46fba0c",
+        "wrongPayeeRejected": true,
+        "revokeTxHash": "0x94f64b1ba5defee2bacbbfab92b54b96e6af89c46a11a949611f4fe3b3dd2d32",
+        "postRevokeFailedSpendTxHash": "0x086f56446bc1cde9a055b3a359a4b30f8100cdbf8f6239fdab9c49f47062af27"
+      }
     }
   }
 }
