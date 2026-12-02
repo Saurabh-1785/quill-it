@@ -8,6 +8,7 @@ import "./interfaces/IGuardianRegistry.sol";
 import "./interfaces/IPayeeRegistry.sol";
 import "./interfaces/ISpendingLimits.sol";
 import "./interfaces/IPendingQueue.sol";
+import "./interfaces/ISessionScope.sol";
 
 /**
  * @title GuardianAccount
@@ -37,6 +38,7 @@ contract GuardianAccount is ReentrancyGuard {
     error ZeroAmount();
     error ExecutionFailed(bytes returnData);
     error PayeeNotTrusted(address payee, uint256 currentTier);
+    error InvalidSessionCalldata();
 
     // --- State Variables ---
     address public owner;
@@ -46,15 +48,18 @@ contract GuardianAccount is ReentrancyGuard {
     IPayeeRegistry public payeeRegistry;
     ISpendingLimits public spendingLimits;
     IPendingQueue public pendingQueue;
+    ISessionScope public sessionScope;
 
     // --- Events ---
     event ExecutionSuccess(uint256 indexed nonce, address indexed target, uint256 value, bytes data);
+    event SessionExecutionSuccess(address indexed sessionKey, uint256 indexed nonce, address indexed target, address payee, uint256 amount);
     event AccountFrozen(address indexed caller);
     event AccountUnfrozen(address indexed caller);
     event GuardianRegistryUpdated(address indexed newRegistry);
     event PayeeRegistryUpdated(address indexed newRegistry);
     event SpendingLimitsUpdated(address indexed newLimits);
     event PendingQueueUpdated(address indexed newQueue);
+    event SessionScopeUpdated(address indexed newSessionScope);
     event ImmediateTransfer(uint256 indexed nonce, address indexed token, address indexed to, uint256 amount);
     event TransferRoutedToQueue(
         bytes32 indexed transferId,
@@ -294,6 +299,51 @@ contract GuardianAccount is ReentrancyGuard {
     function setPendingQueue(address _pendingQueue) external onlyOwner {
         pendingQueue = IPendingQueue(_pendingQueue);
         emit PendingQueueUpdated(_pendingQueue);
+    }
+
+    /**
+     * @notice Link or update the session scope module.
+     * @param _sessionScope Address of new session scope module.
+     */
+    function setSessionScope(address _sessionScope) external onlyOwner {
+        sessionScope = ISessionScope(_sessionScope);
+        emit SessionScopeUpdated(_sessionScope);
+    }
+
+    /**
+     * @notice Executes an ERC-20 transfer call via an authorized kid session key.
+     *         Validates target, function selector, allowed payee, expiry, revocation, and weekly cap.
+     * @param target Target contract (e.g. tUSD8 token address).
+     * @param data Calldata payload (must match scoped selector, e.g. transfer(address,uint256)).
+     */
+    function executeViaSessionKey(
+        address target,
+        bytes calldata data
+    ) external notFrozen nonReentrant returns (bytes memory returnData) {
+        if (address(sessionScope) == address(0)) {
+            revert ZeroAddress();
+        }
+        if (data.length < 68) {
+            // Even if calldata is malformed/wrong function, extract 4-byte selector if available
+            bytes4 shortSelector = data.length >= 4 ? bytes4(data[:4]) : bytes4(0);
+            sessionScope.validateAndDebit(msg.sender, target, shortSelector, address(0), 0);
+            revert InvalidSessionCalldata();
+        }
+
+        bytes4 selector = bytes4(data[:4]);
+        (address payee, uint256 amount) = abi.decode(data[4:], (address, uint256));
+
+        sessionScope.validateAndDebit(msg.sender, target, selector, payee, amount);
+
+        uint256 currentNonce = nonce++;
+        bool success;
+        (success, returnData) = target.call(data);
+        if (!success) {
+            revert ExecutionFailed(returnData);
+        }
+
+        emit ExecutionSuccess(currentNonce, target, 0, data);
+        emit SessionExecutionSuccess(msg.sender, currentNonce, target, payee, amount);
     }
 
     /**
