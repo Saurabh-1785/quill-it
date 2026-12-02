@@ -13,7 +13,7 @@
 | **Day 7** | Mon 23 Nov 2026 | Payee registry and trust tiers | `PayeeRegistry.sol` implemented, 3 trust tiers, 24h cooldown, asymmetric guardian revocation, payee added just now confirmed as UNKNOWN (0), 17/17 tests passing (`commit: 70f6ef2`) |
 | **Day 8** | Tue 24 Nov 2026 | Spending limits | `SpendingLimits.sol` implemented, rolling 24h window, per-tx & daily caps, boundary tests passing, rejected tx with `ExceedsPerTxLimit` verified, 16/16 tests passing (`commit: 70f6ef2`) |
 | **Day 9** | Wed 25 Nov 2026 | Pending queue and time-delay | `PendingQueue.sol` implemented, `initiateSpend()` auto-routing, timelock & `executeAfter`, early/double-execution reverts verified, 11/11 tests passing (`commit: a195298`) |
-| **Day 10** | Thu 26 Nov 2026 | Guardian approve, cancel, panic freeze | Pending |
+| **Day 10** | Thu 26 Nov 2026 | Guardian approve, cancel, panic freeze | 3 scenarios verified (`scamAttemptBlocked`, `legitimateLargePaymentApproved`, `accountFrozen`), threshold approvals & asymmetric cancel working, 13/13 tests passing (`commit: 1bccd30`) |
 | **Day 11** | Fri 27 Nov 2026 | Scoped session keys for kid's allowance | Pending |
 | **Day 12** | Sat 28 Nov 2026 | Revocation and key lifecycle | Pending |
 | **Day 13** | Sun 29 Nov 2026 | ERC-8004 identity for Sentinel agent | Pending |
