@@ -345,5 +345,30 @@ describe("PendingQueue (Day 9 & 10: Timelock, Approvals & Emergency Controls)", 
       await account.connect(owner).unfreeze();
       await expect(queue.execute(transferId)).to.emit(queue, "TransferExecuted");
     });
+
+    it("Should allow owner to cancel a queued transfer and reject stranger approve/cancel", async function () {
+      await expect(
+        queue.connect(stranger).approve(transferId)
+      ).to.be.revertedWithCustomError(queue, "Unauthorized");
+
+      await expect(
+        queue.connect(stranger).cancel(transferId)
+      ).to.be.revertedWithCustomError(queue, "Unauthorized");
+
+      await expect(queue.connect(owner).cancel(transferId))
+        .to.emit(queue, "TransferCancelled")
+        .withArgs(transferId, owner.address);
+    });
+
+    it("Should block initiateSpend while account is frozen", async function () {
+      await account.connect(g1).freeze();
+      await expect(
+        account.connect(owner).initiateSpend(
+          await mockToken.getAddress(),
+          recipient.address,
+          10n * ONE_TOKEN
+        )
+      ).to.be.revertedWithCustomError(account, "AccountIsFrozen");
+    });
   });
 });

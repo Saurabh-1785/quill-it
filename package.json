@@ -14,7 +14,9 @@
     "deploy:account:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-guardian-account.cjs",
     "deploy:account:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-guardian-account.cjs --network aevum",
     "deploy:limits:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-payee-limits.cjs",
-    "deploy:limits:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-payee-limits.cjs --network aevum"
+    "deploy:limits:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-payee-limits.cjs --network aevum",
+    "deploy:day10:local": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-queue-scenarios.cjs",
+    "deploy:day10:aevum": "XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache XDG_DATA_HOME=/tmp/.local/share hardhat run scripts/deploy-queue-scenarios.cjs --network aevum"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

@@ -88,6 +88,35 @@
         "rejectionVerified": true,
         "expectedCustomError": "ExceedsPerTxLimit(150000000000000000000, 100000000000000000000)"
       }
+    },
+    "PendingQueue": {
+      "address": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "guardianRegistry": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "defaultTimelock": 3600,
+      "expirationWindow": 259200,
+      "transactionHash": "0x5b3ddd32953ae7c620133ad51988cda20af123935107c8f1ca81b0ff4c2de449",
+      "timestamp": "2026-12-02T18:26:43.706Z"
+    },
+    "Day10Scenarios": {
+      "scamAttemptBlocked": {
+        "transferId": "0xd830746904261cd47d9eff313809c0a3c1a038ea0fe7ee67a8d257738d88c19a",
+        "queueTxHash": "0x381700c04b6afee77f7f7f7a25ae3d24021f5d983f47ce0872a938412202fc1c",
+        "cancelTxHash": "0xe96d24eaa466aa8b364df09b2920839da391b7ebb5a04a13e55e71df866b1dee"
+      },
+      "legitimateLargePaymentApproved": {
+        "transferId": "0x4c4f3b66531adad53254db68ca1ee8369555737618955783398c0a4fbfc27ccc",
+        "queueTxHash": "0x74c80b5cb4b46d1cddfee27ac4d88e56acad085e65067f8d23e6a922de3bbba5",
+        "approveTxHashes": [
+          "0xa91ae3d4b29f7de13881722c7f2afd67ea77f724543b8091e2ee079d14b06fa4",
+          "0x3535af8cf12311df3877f4599852d1a34989684bda171f6b06ccdc8e2979d44d"
+        ],
+        "executeTxHash": "0x16d37dbe09f328adbbecdb91ef64a8abf92db3b6729e794c3eb3251cca49ec60"
+      },
+      "accountFrozen": {
+        "freezeTxHash": "0x8884423898dcb63b30445e0f2e6dcc312682561570ca1e837b123f3eb00c6bb2",
+        "blockedWhileFrozen": true
+      }
     }
   }
 }
