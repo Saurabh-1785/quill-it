@@ -7,6 +7,7 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "./interfaces/IGuardianRegistry.sol";
 import "./interfaces/IPayeeRegistry.sol";
 import "./interfaces/ISpendingLimits.sol";
+import "./interfaces/IPendingQueue.sol";
 
 /**
  * @title GuardianAccount
@@ -33,6 +34,7 @@ contract GuardianAccount is ReentrancyGuard {
     error Unauthorized();
     error AccountIsFrozen();
     error ZeroAddress();
+    error ZeroAmount();
     error ExecutionFailed(bytes returnData);
     error PayeeNotTrusted(address payee, uint256 currentTier);
 
@@ -43,6 +45,7 @@ contract GuardianAccount is ReentrancyGuard {
     IGuardianRegistry public guardianRegistry;
     IPayeeRegistry public payeeRegistry;
     ISpendingLimits public spendingLimits;
+    IPendingQueue public pendingQueue;
 
     // --- Events ---
     event ExecutionSuccess(uint256 indexed nonce, address indexed target, uint256 value, bytes data);
@@ -51,6 +54,15 @@ contract GuardianAccount is ReentrancyGuard {
     event GuardianRegistryUpdated(address indexed newRegistry);
     event PayeeRegistryUpdated(address indexed newRegistry);
     event SpendingLimitsUpdated(address indexed newLimits);
+    event PendingQueueUpdated(address indexed newQueue);
+    event ImmediateTransfer(uint256 indexed nonce, address indexed token, address indexed to, uint256 amount);
+    event TransferRoutedToQueue(
+        bytes32 indexed transferId,
+        address indexed token,
+        address indexed to,
+        uint256 amount,
+        string reason
+    );
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event NativeReceived(address indexed sender, uint256 amount);
 
@@ -173,6 +185,57 @@ contract GuardianAccount is ReentrancyGuard {
     }
 
     /**
+     * @notice Smart transfer entrypoint implementing Day 9 state-machine routing:
+     *         - Trusted payee AND within limits -> immediate fast-path execution.
+     *         - Unknown payee OR exceeds per-tx/daily limit -> automatically routed to PendingQueue.
+     * @param token ERC-20 token address.
+     * @param to Payee address.
+     * @param amount Transfer amount.
+     * @return executedImmediately True if sent immediately, false if queued.
+     * @return transferId Queued transfer ID (bytes32(0) if executed immediately).
+     */
+    function initiateSpend(
+        address token,
+        address to,
+        uint256 amount
+    ) external onlyOwner notFrozen nonReentrant returns (bool executedImmediately, bytes32 transferId) {
+        if (token == address(0) || to == address(0)) {
+            revert ZeroAddress();
+        }
+        if (amount == 0) {
+            revert ZeroAmount();
+        }
+
+        bool trusted = (address(payeeRegistry) == address(0)) || payeeRegistry.isTrusted(to);
+        bool withinLimits = true;
+        if (address(spendingLimits) != address(0)) {
+            (bool withinPerTx, bool withinDaily) = spendingLimits.isWithinLimits(amount);
+            withinLimits = withinPerTx && withinDaily;
+        }
+
+        if (trusted && withinLimits) {
+            if (address(spendingLimits) != address(0)) {
+                spendingLimits.checkAndRecord(amount);
+            }
+            uint256 currentNonce = nonce++;
+            IERC20(token).safeTransfer(to, amount);
+            bytes memory callData = abi.encodeWithSelector(IERC20.transfer.selector, to, amount);
+            emit ExecutionSuccess(currentNonce, token, 0, callData);
+            emit ImmediateTransfer(currentNonce, token, to, amount);
+            return (true, bytes32(0));
+        }
+
+        if (address(pendingQueue) == address(0)) {
+            revert ZeroAddress();
+        }
+
+        string memory reason = !trusted ? "UnknownPayee" : "ExceedsLimit";
+        transferId = pendingQueue.queueTransfer(address(this), token, to, amount, reason);
+        emit TransferRoutedToQueue(transferId, token, to, amount, reason);
+        return (false, transferId);
+    }
+
+    /**
      * @notice Emergency panic freeze. Can be triggered by the owner OR any registered guardian.
      */
     function freeze() external {
@@ -222,6 +285,61 @@ contract GuardianAccount is ReentrancyGuard {
     function setSpendingLimits(address _spendingLimits) external onlyOwner {
         spendingLimits = ISpendingLimits(_spendingLimits);
         emit SpendingLimitsUpdated(_spendingLimits);
+    }
+
+    /**
+     * @notice Link or update the pending queue.
+     * @param _pendingQueue Address of new pending queue.
+     */
+    function setPendingQueue(address _pendingQueue) external onlyOwner {
+        pendingQueue = IPendingQueue(_pendingQueue);
+        emit PendingQueueUpdated(_pendingQueue);
+    }
+
+    /**
+     * @notice Check whether this account is currently frozen.
+     */
+    function isFrozen() external view returns (bool) {
+        return (status == AccountStatus.FROZEN);
+    }
+
+    /**
+     * @notice Executes payout directly from queue when a queued transfer matures and executes.
+     *         Callable ONLY by the linked PendingQueue.
+     */
+    function executeFromQueue(
+        address token,
+        address recipient,
+        uint256 amount
+    ) external nonReentrant returns (bool) {
+        if (msg.sender != address(pendingQueue)) {
+            revert Unauthorized();
+        }
+        if (status == AccountStatus.FROZEN) {
+            revert AccountIsFrozen();
+        }
+
+        uint256 currentNonce = nonce++;
+        IERC20(token).safeTransfer(recipient, amount);
+
+        bytes memory callData = abi.encodeWithSelector(IERC20.transfer.selector, recipient, amount);
+        emit ExecutionSuccess(currentNonce, token, 0, callData);
+        return true;
+    }
+
+    /**
+     * @notice Propose a transfer to an unknown payee or exceeding limits, queuing it in PendingQueue.
+     */
+    function proposeTransfer(
+        address token,
+        address to,
+        uint256 amount,
+        string calldata reason
+    ) external onlyOwner notFrozen returns (bytes32) {
+        if (address(pendingQueue) == address(0)) {
+            revert ZeroAddress();
+        }
+        return pendingQueue.queueTransfer(address(this), token, to, amount, reason);
     }
 
     /**
